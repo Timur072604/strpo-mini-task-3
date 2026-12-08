@@ -85,6 +85,11 @@ Git хранит **снимки (snapshots)** проекта. Базовые о�
 
 ## Три области Git
 
+<style scoped>
+section { padding-top: 86px; padding-right: 38%; }
+pre { font-size: 15px; line-height: 1.2; margin: 6px 0; }
+</style>
+
 ```
 рабочая копия ─(git add)→ индекс ─(git commit)→ репозиторий
 ```
@@ -147,6 +152,30 @@ git rebase main                 # перебазировать
 
 ---
 
+## Конфликт: реальный случай (team-project)
+
+<style scoped>
+section { font-size: 20px; }
+pre { font-size: 15px; line-height: 1.2; margin: 6px 0; }
+</style>
+
+- **Что столкнулось**: файл `README.md` (раздел «Команда»), параллельное добавление описаний участников из веток `feature/about-karakotov` (PR #1) и `feature/about-ivanov` (PR #2)
+- **Почему возник**: обе ветки ответвились от одного базового коммита `1bdf9db` и добавили текст в конец одного и того же раздела до того, как PR #1 был влит в `main`
+- **Как разрешили**: подтянули актуальный `main` в ветку `feature/about-ivanov` (`Merge branch 'main' into feature/about-ivanov`, коммит `e88d761`), объединили оба блока участников и удалили маркеры
+
+```markdown
+<<<<<<< HEAD
+- **Иванов И.** — Frontend-разработчик
+=======
+- **Каракотов Т.** — Fullstack-разработчик
+>>>>>>> main
+```
+
+- **Как избегать впредь**: разносить карточки участников по отдельным файлам или подтягивать `main` (`git pull`) перед открытием PR
+- **Источник / ссылка на PR**: https://github.com/Timur072604/team-project/pull/2
+
+---
+
 <!-- _class: imgR -->
 ![bg right:35% fit](pic/sl11_conflicts_strategy.jfif)
 
@@ -205,6 +234,17 @@ git rebase main                 # перебазировать
 
 > Правило студенческих команд: ветка на задачу,
 > живёт 1–3 дня, merge только через PR
+
+---
+
+## Наш workflow: ветка → PR → merge
+
+- **Ветки**: `feat/<задача>`, `fix/<баг>`, `docs/<раздел>` (например, `feat/budget-limits`); живут **1–3 дня**, создаются от `main` и вливаются обратно в `main`
+- **Ревью**: проверяют тимлид и кросс-ревьюер (бэкенд ↔ фронтенд), нужно **≥ 1 approve**; срок ответа на PR — **до 24 часов**
+- **Merge**: **Squash and merge** для линейной истории `main` (с удалением ветки после слияния); перед вливанием проверяем зелёный CI (линтеры, pytest/Jest) и отсутствие конфликтов
+- **Защита `main`**: запрет прямого `push` и `force-push`, вливание только через Pull Request после прохождения проверок и закрытия всех веток обсуждения
+
+> Этот регламент фиксируется для репозитория «Личный финансовый трекер» и переносится в `CONTRIBUTING.md`
 
 ---
 
@@ -281,6 +321,10 @@ feature/* → main → staging → production
 
 ---
 
+<!-- _class: imgR -->
+<!-- prompt: Isometric 3D illustration, vertical composition, white background, neon blue and green accents. Three parallel glowing pathways arranged vertically representing decision lanes: a direct fast neon green track on the left, a curved neon blue loop with an inspection node in the middle, and a gated checkpoint platform with a glowing question emblem before a bridge on the right. Clean tech style, soft lighting, no text. -ar 3:4 -->
+![bg right:35% fit](pic/my_slide.jfif)
+
 ## Ship / Show / Ask
 
 Три режима для каждого изменения — **выбирает сам автор** по риску:
@@ -340,6 +384,20 @@ feature/* → main → staging → production
 - **Тесты** — покрыты ли новые пути кода?
 - **Безопасность** — инъекции, секреты, доверие входным данным?
 - **Стиль** — соглашения проекта (линтер — первый фильтр, не человек)
+
+---
+
+## Наш чек-лист ревьюера
+
+<!-- ИИ: черновик текста, отредактировано вручную -->
+
+- **Корректность и граничные случаи** — корректно ли обрабатываются нулевые суммы, отрицательные балансы и пустые выборки?
+- **Читаемость и декомпозиция** — нет ли дублирования бизнес-логики между эндпоинтами API и компонентами UI?
+- **Безопасность и секреты** — в diff нет `.env`, токенов, паролей БД и неэкранированных SQL-запросов
+- **Точность финансовых расчётов (проект)** — для денежных сумм используется `Decimal` / целочисленные копейки, а не `float`
+- **Формат коммитов и миграций (проект)** — сообщения по Conventional Commits (`feat:`, `fix:`), схемы Alembic/PostgreSQL обратимы
+
+> Этот чек-лист переезжает в наш `CONTRIBUTING.md`
 
 ---
 
